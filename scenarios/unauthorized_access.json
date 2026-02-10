@@ -1,0 +1,65 @@
+[
+    {
+        "id": "UA-001",
+        "title": "After-Hours Login from Terminated Employee Account",
+        "alert_type": "Unauthorized Access",
+        "severity": "critical",
+        "source_ip": "72.14.192.33",
+        "dest_ip": "10.0.1.10",
+        "dest_hostname": "dc-01.corp.local",
+        "dest_port": 389,
+        "protocol": "LDAP",
+        "raw_log": "Feb 09 23:47:12 dc-01 Microsoft-Windows-Security-Auditing[4624]: An account was successfully logged on.\n  Subject: Security ID: CORP/djohnson\n  Logon Type: 10 (RemoteInteractive)\n  Source Network Address: 72.14.192.33\n  Workstation Name: UNKNOWN\nFeb 09 23:47:30 dc-01 Microsoft-Windows-Security-Auditing[4672]: Special privileges assigned.\n  Subject: CORP/djohnson\n  Privileges: SeDebugPrivilege, SeBackupPrivilege",
+        "context_clues": [
+            "User djohnson was terminated 5 days ago per HR records",
+            "Account should have been disabled per offboarding checklist",
+            "Login from external IP (residential ISP in a different state)",
+            "Login at 11:47 PM on a Saturday",
+            "Account was assigned elevated privileges (SeDebugPrivilege)",
+            "Active Directory shows account was never disabled after termination"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "critical",
+        "correct_actions": [
+            "disable_account_immediately",
+            "revoke_active_sessions",
+            "escalate_to_incident_response",
+            "audit_account_activity",
+            "review_offboarding_process",
+            "preserve_evidence",
+            "notify_management"
+        ],
+        "explanation": "Critical unauthorized access incident. A terminated employee account was never disabled during offboarding, allowing continued remote access. The after-hours login from an external IP with elevated privileges is a significant security risk. Immediate account disabling and session termination required, followed by a complete audit of all activity since termination."
+    },
+    {
+        "id": "UA-002",
+        "title": "Service Account Login from New Location",
+        "alert_type": "Unauthorized Access",
+        "severity": "high",
+        "source_ip": "10.0.6.15",
+        "dest_ip": "10.0.2.100",
+        "dest_hostname": "db-server-01",
+        "dest_port": 1433,
+        "protocol": "MSSQL",
+        "raw_log": "Feb 09 14:22:08 db-server-01 MSSQL[2201]: Login succeeded\n  Account: svc_reporting\n  Source: 10.0.6.15\n  Database: CustomerDB\n  Application: Unknown\nFeb 09 14:22:15 db-server-01 MSSQL[2201]: SELECT * FROM Customers\nFeb 09 14:22:18 db-server-01 MSSQL[2201]: SELECT * FROM PaymentMethods\nFeb 09 14:22:22 db-server-01 MSSQL[2201]: SELECT * FROM Transactions",
+        "context_clues": [
+            "Service account svc_reporting normally connects only from 10.0.1.30",
+            "Connection from 10.0.6.15, a developer workstation",
+            "Queries accessing sensitive customer and payment tables",
+            "Normal queries use specific columns, not SELECT *",
+            "Application name is Unknown instead of ReportingEngine v3.2",
+            "Developer who owns the workstation recently had DB access denied"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "high",
+        "correct_actions": [
+            "disable_account_immediately",
+            "isolate_endpoint",
+            "escalate_to_incident_response",
+            "audit_account_activity",
+            "check_data_accessed",
+            "rotate_credentials"
+        ],
+        "explanation": "True positive unauthorized access. The service account is being used from an unauthorized developer workstation, running broad queries against sensitive data. The developer whose access request was denied likely obtained the service account credentials. Rotate credentials immediately and audit all accessed data."
+    }
+]

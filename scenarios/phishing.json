@@ -1,0 +1,61 @@
+[
+    {
+        "id": "PH-001",
+        "title": "User Clicked Link in Credential Harvesting Email",
+        "alert_type": "Phishing Click",
+        "severity": "high",
+        "source_ip": "10.0.5.33",
+        "dest_ip": "192.0.2.100",
+        "dest_hostname": "login-micros0ft.com",
+        "dest_port": 443,
+        "protocol": "HTTPS",
+        "raw_log": "Feb 09 09:12:44 proxy-01 squid[8821]: CONNECT login-micros0ft.com:443 - 10.0.5.33\nFeb 09 09:12:44 email-gw proofpoint[2201]: URL_CLICK\n  Recipient: alopez@company.com\n  Subject: Urgent: Your Microsoft 365 password expires today\n  Sender: security@micros0ft-support.com\n  URL Clicked: https://login-micros0ft.com/auth/signin\n  Threat Score: 98/100\n  Classification: Credential Phishing",
+        "context_clues": [
+            "Domain login-micros0ft.com uses typosquatting (zero instead of letter o)",
+            "Sender domain micros0ft-support.com registered 24 hours ago",
+            "Proxy logs show user visited the phishing page for 2 minutes",
+            "POST request detected - user likely submitted credentials",
+            "User alopez has admin privileges on 3 internal systems",
+            "Email bypassed spam filter due to valid SPF/DKIM on sender domain"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "critical",
+        "correct_actions": [
+            "force_password_reset",
+            "revoke_active_sessions",
+            "block_destination_domain",
+            "check_email_gateway",
+            "notify_user",
+            "check_for_unauthorized_access",
+            "enable_mfa"
+        ],
+        "explanation": "Critical credential phishing incident. The user clicked a typosquatted Microsoft login page and likely submitted credentials (POST request after 2 minutes). Since the user has admin privileges on 3 systems, immediate password reset and session revocation are critical. All admin-accessible systems must be checked for unauthorized activity."
+    },
+    {
+        "id": "PH-002",
+        "title": "Marketing Newsletter Flagged as Phishing",
+        "alert_type": "Phishing Click",
+        "severity": "low",
+        "source_ip": "10.0.5.88",
+        "dest_ip": "151.101.1.67",
+        "dest_hostname": "click.mailchimp.com",
+        "dest_port": 443,
+        "protocol": "HTTPS",
+        "raw_log": "Feb 09 10:30:22 proxy-01 squid[8821]: CONNECT click.mailchimp.com:443 - 10.0.5.88\nFeb 09 10:30:22 email-gw proofpoint[2201]: URL_CLICK\n  Recipient: kbrown@company.com\n  Subject: February Tech Conference - Early Bird Registration\n  Sender: events@techconference2026.com\n  URL Clicked: https://click.mailchimp.com/track/abc123\n  Threat Score: 22/100\n  Classification: Bulk/Marketing",
+        "context_clues": [
+            "Mailchimp is a legitimate email marketing platform",
+            "User kbrown registered for this conference last year",
+            "Conference website techconference2026.com has been active for 2 years",
+            "Email content matches legitimate marketing patterns",
+            "Low threat score (22/100) from email gateway",
+            "No credential harvesting page at the destination URL"
+        ],
+        "correct_classification": "false_positive",
+        "correct_severity": "low",
+        "correct_actions": [
+            "close_alert",
+            "tune_email_filter"
+        ],
+        "explanation": "False positive. The email is a legitimate marketing newsletter from a real conference. Key legitimacy indicators: sent via Mailchimp, low threat score, established sender domain, proper marketing formatting, and no credential harvesting at the destination."
+    }
+]

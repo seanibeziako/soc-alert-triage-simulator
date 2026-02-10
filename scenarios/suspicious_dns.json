@@ -1,0 +1,91 @@
+[
+    {
+        "id": "DNS-001",
+        "title": "High Volume Queries to Recently Registered Domain",
+        "alert_type": "Suspicious DNS Query",
+        "severity": "high",
+        "source_ip": "10.0.3.145",
+        "dest_ip": "198.51.100.53",
+        "dest_hostname": "update-service-cdn.xyz",
+        "dest_port": 53,
+        "protocol": "DNS",
+        "raw_log": "Feb 09 08:00:12 dns-01 named[1821]: query: update-service-cdn.xyz IN A from 10.0.3.145\nFeb 09 08:05:12 dns-01 named[1821]: query: update-service-cdn.xyz IN A from 10.0.3.145\nFeb 09 08:10:12 dns-01 named[1821]: query: update-service-cdn.xyz IN A from 10.0.3.145\n[... repeating every 5 minutes for 8 hours, 96 queries total ...]",
+        "context_clues": [
+            "Domain update-service-cdn.xyz registered 48 hours ago",
+            "DNS queries at exact 5-minute intervals (beacon-like behavior)",
+            "Domain resolves to IP associated with a VPS provider",
+            "No legitimate business application uses this domain",
+            "Workstation recently had unknown USB device connected",
+            "Endpoint AV shows no detections"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "high",
+        "correct_actions": [
+            "isolate_endpoint",
+            "block_destination_domain",
+            "forensic_analysis",
+            "scan_full_system",
+            "check_for_malware",
+            "review_usb_activity"
+        ],
+        "explanation": "True positive indicating C2 beacon activity. The perfectly timed 5-minute intervals to a newly registered domain are classic malware beaconing. AV showing no detections suggests a zero-day or fileless variant. The recent USB connection may be the infection vector. Full forensic analysis required."
+    },
+    {
+        "id": "DNS-002",
+        "title": "DNS Queries to Known DGA Domain Pattern",
+        "alert_type": "Suspicious DNS Query",
+        "severity": "critical",
+        "source_ip": "10.0.4.201",
+        "dest_ip": "8.8.8.8",
+        "dest_hostname": "various DGA domains",
+        "dest_port": 53,
+        "protocol": "DNS",
+        "raw_log": "Feb 09 16:45:01 dns-01 named[1821]: query: xkjr7nm2p.com IN A from 10.0.4.201 - NXDOMAIN\nFeb 09 16:45:02 dns-01 named[1821]: query: m9qw3vb8k.com IN A from 10.0.4.201 - NXDOMAIN\nFeb 09 16:45:03 dns-01 named[1821]: query: p2xt6hn4j.com IN A from 10.0.4.201 - NXDOMAIN\nFeb 09 16:45:04 dns-01 named[1821]: query: w5ry8mc1q.com IN A from 10.0.4.201 - NXDOMAIN\nFeb 09 16:45:05 dns-01 named[1821]: query: k3nf9vp7a.com IN A from 10.0.4.201 - RESOLVED\n[... 847 queries, 846 NXDOMAIN, 1 resolved ...]",
+        "context_clues": [
+            "847 DNS queries to random-looking domains in under 10 minutes",
+            "99.9% of queries returned NXDOMAIN",
+            "Domain names match known DGA patterns",
+            "One domain resolved - likely the active C2 rendezvous point",
+            "Source workstation shows high CPU from unknown process",
+            "Pattern matches Conficker/Necurs botnet DGA characteristics"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "critical",
+        "correct_actions": [
+            "isolate_endpoint",
+            "block_resolved_domain",
+            "escalate_to_incident_response",
+            "forensic_analysis",
+            "scan_network_for_similar_activity",
+            "update_threat_intelligence"
+        ],
+        "explanation": "Critical DGA activity indicating active botnet malware. DGA malware generates pseudo-random domains and queries them until finding the attackers registered C2 server. The single resolved domain is the active C2 channel. Immediate isolation is critical to prevent command execution or lateral movement."
+    },
+    {
+        "id": "DNS-003",
+        "title": "Internal DNS Server Querying External Resolvers",
+        "alert_type": "Suspicious DNS Query",
+        "severity": "medium",
+        "source_ip": "10.0.1.5",
+        "dest_ip": "1.1.1.1",
+        "dest_hostname": "N/A",
+        "dest_port": 53,
+        "protocol": "DNS",
+        "raw_log": "Feb 09 09:00:00 fw-01 iptables: DNS FORWARD\n  SRC=10.0.1.5 DST=1.1.1.1 PROTO=UDP DPT=53\n  Query: windowsupdate.microsoft.com\nFeb 09 09:00:01 fw-01 iptables: DNS FORWARD\n  SRC=10.0.1.5 DST=1.1.1.1 PROTO=UDP DPT=53\n  Query: update.microsoft.com",
+        "context_clues": [
+            "Source 10.0.1.5 is the internal DNS server",
+            "DNS server configured to use 1.1.1.1 as a forwarder",
+            "Queries are for legitimate Microsoft update domains",
+            "Behavior consistent since DNS server deployment",
+            "Network architecture confirms approved DNS forwarding path",
+            "Query volume within normal parameters"
+        ],
+        "correct_classification": "false_positive",
+        "correct_severity": "low",
+        "correct_actions": [
+            "verify_dns_configuration",
+            "close_alert"
+        ],
+        "explanation": "False positive. The internal DNS server is performing normal recursive resolution by forwarding to its configured upstream resolver (Cloudflare 1.1.1.1). This is standard DNS architecture. The queries are for legitimate Microsoft update domains and match the approved network design."
+    }
+]

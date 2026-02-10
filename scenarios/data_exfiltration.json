@@ -1,0 +1,92 @@
+[
+    {
+        "id": "DE-001",
+        "title": "Large Outbound Data Transfer to Cloud Storage",
+        "alert_type": "Data Exfiltration",
+        "severity": "high",
+        "source_ip": "10.0.4.77",
+        "dest_ip": "104.16.85.20",
+        "dest_hostname": "mega.nz",
+        "dest_port": 443,
+        "protocol": "HTTPS",
+        "raw_log": "Feb 09 22:15:00 proxy-01 squid[8821]: CONNECT mega.nz:443 - 10.0.4.77\nFeb 09 22:15:01 dlp-01 DLP[4401]: ALERT - Large upload detected\n  Source: 10.0.4.77 (WS-RJONES)\n  Destination: mega.nz\n  Data Volume: 4.7 GB transferred over 45 minutes\n  File Types: .zip, .7z (encrypted archives)\n  Classification Tags: Confidential, Internal-Only",
+        "context_clues": [
+            "4.7 GB uploaded to MEGA cloud storage after business hours (10:15 PM)",
+            "Uploaded files are encrypted archives containing Confidential documents",
+            "User rjones submitted two-week resignation notice 3 days ago",
+            "MEGA.nz is not an approved cloud storage provider",
+            "DLP flagged multiple files with Confidential classification markers",
+            "User accessed 3x more files than usual in the past 48 hours"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "critical",
+        "correct_actions": [
+            "isolate_endpoint",
+            "block_destination_domain",
+            "escalate_to_incident_response",
+            "notify_management",
+            "preserve_evidence",
+            "involve_legal_team"
+        ],
+        "explanation": "Critical data exfiltration with strong insider threat indicators. A departing employee uploaded 4.7 GB of encrypted confidential files to unauthorized cloud storage after hours. The combination of resignation, increased file access, after-hours activity, and unapproved cloud storage indicates intentional data theft. Legal and HR must be involved immediately."
+    },
+    {
+        "id": "DE-002",
+        "title": "Automated Backup Triggering DLP Alert",
+        "alert_type": "Data Exfiltration",
+        "severity": "medium",
+        "source_ip": "10.0.1.50",
+        "dest_ip": "52.96.166.130",
+        "dest_hostname": "onedrive.live.com",
+        "dest_port": 443,
+        "protocol": "HTTPS",
+        "raw_log": "Feb 09 01:00:05 proxy-01 squid[8821]: CONNECT onedrive.live.com:443 - 10.0.1.50\nFeb 09 01:00:06 dlp-01 DLP[4401]: ALERT - Large upload detected\n  Source: 10.0.1.50 (SRV-BACKUP-01)\n  Destination: onedrive.live.com\n  Data Volume: 12.3 GB transferred\n  Process: backup-agent.exe",
+        "context_clues": [
+            "Source is the designated backup server (SRV-BACKUP-01)",
+            "OneDrive is the company-approved cloud backup destination",
+            "Transfer occurred during scheduled backup window (1:00 AM - 4:00 AM)",
+            "backup-agent.exe is the authorized enterprise backup software",
+            "Transfer volume is consistent with nightly backup sizes",
+            "This alert triggers every night at approximately the same time"
+        ],
+        "correct_classification": "false_positive",
+        "correct_severity": "low",
+        "correct_actions": [
+            "verify_backup_schedule",
+            "tune_dlp_rule",
+            "close_alert"
+        ],
+        "explanation": "False positive caused by DLP flagging a legitimate scheduled backup. The backup server is performing its nightly sync to the approved OneDrive destination. Tune the DLP rule to whitelist this known backup traffic pattern to reduce alert fatigue."
+    },
+    {
+        "id": "DE-003",
+        "title": "DNS Tunneling Exfiltration Detected",
+        "alert_type": "Data Exfiltration",
+        "severity": "critical",
+        "source_ip": "10.0.3.201",
+        "dest_ip": "198.51.100.53",
+        "dest_hostname": "data.suspicious-resolver.net",
+        "dest_port": 53,
+        "protocol": "DNS",
+        "raw_log": "Feb 09 15:33:12 dns-01 named[1821]: query: aGVsbG8gd29ybGQ.data.suspicious-resolver.net IN TXT\nFeb 09 15:33:13 dns-01 named[1821]: query: dGhpcyBpcyBhIHR.data.suspicious-resolver.net IN TXT\nFeb 09 15:33:14 dns-01 named[1821]: query: lc3QgZXhmaWx0cm.data.suspicious-resolver.net IN TXT\n[... 4,521 similar queries over 2 hours ...]",
+        "context_clues": [
+            "4,521 DNS TXT queries to a single subdomain in 2 hours (normal < 50/hour)",
+            "Subdomain labels contain Base64-encoded data",
+            "Domain suspicious-resolver.net registered 3 days ago",
+            "Source workstation has no need for DNS TXT lookups at this volume",
+            "Estimated 2.1 MB of data exfiltrated via DNS queries",
+            "No web proxy logs - DNS is bypassing content filtering"
+        ],
+        "correct_classification": "true_positive",
+        "correct_severity": "critical",
+        "correct_actions": [
+            "isolate_endpoint",
+            "block_destination_domain",
+            "escalate_to_incident_response",
+            "forensic_analysis",
+            "review_dns_logs",
+            "check_for_malware"
+        ],
+        "explanation": "Confirmed DNS tunneling exfiltration. The attacker uses Base64-encoded DNS queries to smuggle data via DNS, bypassing web proxy and content filtering. Key indicators: high query volume, Base64 subdomain labels, recently registered domain, and exclusive TXT record queries. The endpoint likely has malware with a DNS tunneling module."
+    }
+]
